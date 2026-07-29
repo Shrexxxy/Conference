@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, model_validator
 
 from app.models import UserRole
 
@@ -69,8 +69,15 @@ class RoomScheduleRead(BaseModel):
 class ScheduleCreate(BaseModel):
     room_id: int
     presentation_id: int
-    start_time: datetime
-    end_time: datetime
+    # AwareDatetime — время обязательно с часовым поясом
+    start_time: AwareDatetime
+    end_time: AwareDatetime
+
+    @model_validator(mode="after")
+    def check_time_order(self):
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time должен быть позже start_time")
+        return self
 
 
 class ScheduleRead(BaseModel):
