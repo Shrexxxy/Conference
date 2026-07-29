@@ -3,12 +3,13 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.routers import presentations, schedule
+from app.routers import presentations, registrations, schedule
 
 app = FastAPI(title="Conference API")
 
 app.include_router(presentations.router)
 app.include_router(schedule.router)
+app.include_router(registrations.router)
 
 
 @app.get("/health")

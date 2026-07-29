@@ -48,6 +48,15 @@ class PresentationRead(BaseModel):
     presenters: list[UserRead]
 
 
+class RegistrationCreate(BaseModel):
+    presentation_id: int
+
+
+class RegistrationRead(BaseModel):
+    user_id: int
+    presentation_id: int
+
+
 class ScheduleSlotRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

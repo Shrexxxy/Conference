@@ -65,6 +65,15 @@ def get_room(db: Session, room_id: int) -> Room | None:
     return db.get(Room, room_id)
 
 
+def get_user(db: Session, user_id: int) -> User | None:
+    return db.get(User, user_id)
+
+
+def register_listener(db: Session, presentation: Presentation, user: User) -> None:
+    presentation.listeners.append(user)
+    db.commit()
+
+
 def get_schedule_slot(db: Session, schedule_id: int) -> Schedule | None:
     return db.get(Schedule, schedule_id)
 
