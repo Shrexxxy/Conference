@@ -1,6 +1,7 @@
 import enum
+from datetime import datetime
 
-from sqlalchemy import Column, ForeignKey, String, Table, Text
+from sqlalchemy import Column, DateTime, ForeignKey, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -27,6 +28,8 @@ class Room(Base):
     name: Mapped[str] = mapped_column(String(100), unique=True)
     capacity: Mapped[int] = mapped_column()
 
+    schedules: Mapped[list["Schedule"]] = relationship(back_populates="room")
+
 
 class User(Base):
     __tablename__ = "users"
@@ -51,3 +54,19 @@ class Presentation(Base):
     presenters: Mapped[list["User"]] = relationship(
         secondary=presentation_presenters, back_populates="presentations"
     )
+    schedule: Mapped["Schedule | None"] = relationship(back_populates="presentation")
+
+
+class Schedule(Base):
+    __tablename__ = "schedules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"), index=True)
+    presentation_id: Mapped[int] = mapped_column(
+        ForeignKey("presentations.id", ondelete="CASCADE"), unique=True
+    )
+    start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    end_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    room: Mapped["Room"] = relationship(back_populates="schedules")
+    presentation: Mapped["Presentation"] = relationship(back_populates="schedule")
