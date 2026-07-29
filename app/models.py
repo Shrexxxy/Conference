@@ -20,6 +20,14 @@ presentation_presenters = Table(
     Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
 )
 
+# Записи слушателей на доклады.
+registrations = Table(
+    "registrations",
+    Base.metadata,
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("presentation_id", ForeignKey("presentations.id", ondelete="CASCADE"), primary_key=True),
+)
+
 
 class Room(Base):
     __tablename__ = "rooms"
@@ -44,6 +52,9 @@ class User(Base):
     presentations: Mapped[list["Presentation"]] = relationship(
         secondary=presentation_presenters, back_populates="presenters"
     )
+    registered_presentations: Mapped[list["Presentation"]] = relationship(
+        secondary=registrations, back_populates="listeners"
+    )
 
 
 class Presentation(Base):
@@ -55,6 +66,9 @@ class Presentation(Base):
 
     presenters: Mapped[list["User"]] = relationship(
         secondary=presentation_presenters, back_populates="presentations"
+    )
+    listeners: Mapped[list["User"]] = relationship(
+        secondary=registrations, back_populates="registered_presentations"
     )
     schedule: Mapped["Schedule | None"] = relationship(back_populates="presentation")
 
