@@ -28,7 +28,9 @@ class Room(Base):
     name: Mapped[str] = mapped_column(String(100), unique=True)
     capacity: Mapped[int] = mapped_column()
 
-    schedules: Mapped[list["Schedule"]] = relationship(back_populates="room")
+    schedules: Mapped[list["Schedule"]] = relationship(
+        back_populates="room", order_by="Schedule.start_time"
+    )
 
 
 class User(Base):
