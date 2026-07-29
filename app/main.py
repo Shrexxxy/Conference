@@ -1,4 +1,8 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.database import get_db
 
 app = FastAPI(title="Conference API")
 
@@ -7,3 +11,10 @@ app = FastAPI(title="Conference API")
 def health():
     """Проверка, что приложение живо."""
     return {"status": "ok"}
+
+
+@app.get("/db-check")
+def db_check(db: Session = Depends(get_db)):
+    """Чек доступа бд"""
+    db.execute(text("SELECT 1"))
+    return {"database": "ok"}
