@@ -14,3 +14,13 @@ psycopg2-binary = "^2.9.12"
 pydantic-settings = "^2.14.2"
 alembic = "^1.18.5"
 pydantic = {extras = ["email"], version = "^2.13.4"}
+
+[dependency-groups]
+dev = [
+    "pytest (>=9.1.1,<10.0.0)",
+    "httpx (>=0.28.1,<0.29.0)"
+]
+
+[tool.pytest.ini_options]
+# чтобы из тестов работал импорт "from app import ..."
+pythonpath = ["."]
