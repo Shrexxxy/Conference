@@ -1,0 +1,19 @@
+# Виртуальное окружение
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Тесты и кэши
+.pytest_cache/
+.mypy_cache/
+
+# Окружение
+.env
+
+# IDE
+.idea/
+.vscode/
