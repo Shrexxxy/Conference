@@ -1,7 +1,7 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import Presentation, User
+from app.models import Presentation, Room, Schedule, User
 from app.schemas import PresentationCreate
 
 
@@ -44,3 +44,16 @@ def update_presentation(
 def delete_presentation(db: Session, presentation: Presentation) -> None:
     db.delete(presentation)
     db.commit()
+
+
+def get_schedule_by_rooms(db: Session) -> list[Room]:
+    stmt = (
+        select(Room)
+        .options(
+            selectinload(Room.schedules)
+            .selectinload(Schedule.presentation)
+            .selectinload(Presentation.presenters)
+        )
+        .order_by(Room.name)
+    )
+    return list(db.scalars(stmt))

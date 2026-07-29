@@ -48,6 +48,24 @@ class PresentationRead(BaseModel):
     presenters: list[UserRead]
 
 
+class ScheduleSlotRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    start_time: datetime
+    end_time: datetime
+    presentation: PresentationRead
+
+
+class RoomScheduleRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    capacity: int
+    schedules: list[ScheduleSlotRead]
+
+
 class ScheduleCreate(BaseModel):
     room_id: int
     presentation_id: int
