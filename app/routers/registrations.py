@@ -14,7 +14,7 @@ router = APIRouter(prefix="/registrations", tags=["registrations"])
 def register_user(data: UserCreate, db: Session = Depends(get_db)):
     """
     Регистрирует пользователя: ФИО, почта и роль.
-    В ответе приходит id — его нужно передавать в заголовке X-User-Id в остальных запросах.
+    В ответе приходит id пользователя, который нужно передавать в заголовке X-User-Id в остальных запросах.
     """
     if services.get_user_by_email(db, data.email) is not None:
         raise HTTPException(
