@@ -21,8 +21,8 @@ presentation_presenters = Table(
 )
 
 # Записи слушателей на доклады.
-registrations = Table(
-    "registrations",
+enrollments = Table(
+    "enrollments",
     Base.metadata,
     Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
     Column("presentation_id", ForeignKey("presentations.id", ondelete="CASCADE"), primary_key=True),
@@ -52,8 +52,8 @@ class User(Base):
     presentations: Mapped[list["Presentation"]] = relationship(
         secondary=presentation_presenters, back_populates="presenters"
     )
-    registered_presentations: Mapped[list["Presentation"]] = relationship(
-        secondary=registrations, back_populates="listeners"
+    enrolled_presentations: Mapped[list["Presentation"]] = relationship(
+        secondary=enrollments, back_populates="listeners"
     )
 
 
@@ -68,7 +68,7 @@ class Presentation(Base):
         secondary=presentation_presenters, back_populates="presentations"
     )
     listeners: Mapped[list["User"]] = relationship(
-        secondary=registrations, back_populates="registered_presentations"
+        secondary=enrollments, back_populates="enrolled_presentations"
     )
     schedule: Mapped["Schedule | None"] = relationship(back_populates="presentation")
 

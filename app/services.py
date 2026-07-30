@@ -1,29 +1,35 @@
+"""Работа с базой. Роутеры вызывают эти функции и сами запросов не делают."""
+
 from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Presentation, Room, Schedule, User
-from app.schemas import PresentationCreate, ScheduleCreate
+from app.schemas import PresentationCreate, ScheduleCreate, UserCreate
 
 
 def get_users_by_ids(db: Session, user_ids: list[int]) -> list[User]:
+    """Находит пользователей по списку id. Несуществующие id просто не попадут в результат"""
     if not user_ids:
         return []
     return list(db.scalars(select(User).where(User.id.in_(user_ids))))
 
 
 def get_presentations(db: Session) -> list[Presentation]:
+    """Все доклады без фильтров"""
     return list(db.scalars(select(Presentation)))
 
 
 def get_presentation(db: Session, presentation_id: int) -> Presentation | None:
+    """Доклад по id или None"""
     return db.get(Presentation, presentation_id)
 
 
 def create_presentation(
     db: Session, data: PresentationCreate, presenters: list[User]
 ) -> Presentation:
+    """Создаёт доклад и сразу привязывает к нему докладчиков"""
     presentation = Presentation(title=data.title, description=data.description)
     presentation.presenters = presenters
     db.add(presentation)
@@ -35,6 +41,7 @@ def create_presentation(
 def update_presentation(
     db: Session, presentation: Presentation, data: PresentationCreate, presenters: list[User]
 ) -> Presentation:
+    """Перезаписывает поля доклада и состав докладчиков"""
     presentation.title = data.title
     presentation.description = data.description
     presentation.presenters = presenters
@@ -44,11 +51,16 @@ def update_presentation(
 
 
 def delete_presentation(db: Session, presentation: Presentation) -> None:
+    """Удаляет доклад. Связки с докладчиками, слушателями и слот расписания уйдут каскадом"""
     db.delete(presentation)
     db.commit()
 
 
 def get_schedule_by_rooms(db: Session) -> list[Room]:
+    """
+    Аудитории вместе с их расписанием, для GET /schedule.
+    selectinload подгружает связи заранее, одним набором запросов вместо N+1.
+    """
     stmt = (
         select(Room)
         .options(
@@ -62,19 +74,37 @@ def get_schedule_by_rooms(db: Session) -> list[Room]:
 
 
 def get_room(db: Session, room_id: int) -> Room | None:
+    """Аудитория по id или None"""
     return db.get(Room, room_id)
 
 
 def get_user(db: Session, user_id: int) -> User | None:
+    """Пользователь по id или None"""
     return db.get(User, user_id)
 
 
-def register_listener(db: Session, presentation: Presentation, user: User) -> None:
+def get_user_by_email(db: Session, email: str) -> User | None:
+    """Пользователь по почте или None. Нужен чтобы не заводить двух с одинаковой почтой"""
+    return db.scalars(select(User).where(User.email == email)).first()
+
+
+def create_user(db: Session, data: UserCreate) -> User:
+    """Регистрирует пользователя и возвращает его вместе с присвоенным id"""
+    user = User(full_name=data.full_name, email=data.email, role=data.role.value)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def enroll_listener(db: Session, presentation: Presentation, user: User) -> None:
+    """Записывает слушателя на доклад"""
     presentation.listeners.append(user)
     db.commit()
 
 
 def get_schedule_slot(db: Session, schedule_id: int) -> Schedule | None:
+    """Слот расписания по id или None"""
     return db.get(Schedule, schedule_id)
 
 
@@ -100,6 +130,7 @@ def find_overlapping_schedule(
 
 
 def create_schedule(db: Session, data: ScheduleCreate) -> Schedule:
+    """Ставит доклад в расписание. Проверки делает роутер до вызова"""
     slot = Schedule(
         room_id=data.room_id,
         presentation_id=data.presentation_id,
@@ -113,6 +144,7 @@ def create_schedule(db: Session, data: ScheduleCreate) -> Schedule:
 
 
 def update_schedule(db: Session, slot: Schedule, data: ScheduleCreate) -> Schedule:
+    """Переносит слот на другое время или в другую аудиторию"""
     slot.room_id = data.room_id
     slot.presentation_id = data.presentation_id
     slot.start_time = data.start_time

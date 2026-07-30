@@ -1,15 +1,26 @@
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.routers import presentations, registrations, schedule
+from app.routers import enrollments, presentations, registrations, schedule
+from app.seed import seed_if_empty
 
-app = FastAPI(title="Conference API")
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    seed_if_empty()
+    yield
+
+
+app = FastAPI(title="Conference API", lifespan=lifespan)
+
+app.include_router(registrations.router)
 app.include_router(presentations.router)
 app.include_router(schedule.router)
-app.include_router(registrations.router)
+app.include_router(enrollments.router)
 
 
 @app.get("/health")

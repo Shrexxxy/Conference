@@ -48,11 +48,11 @@ class PresentationRead(BaseModel):
     presenters: list[UserRead]
 
 
-class RegistrationCreate(BaseModel):
+class EnrollmentCreate(BaseModel):
     presentation_id: int
 
 
-class RegistrationRead(BaseModel):
+class EnrollmentRead(BaseModel):
     user_id: int
     presentation_id: int
 
