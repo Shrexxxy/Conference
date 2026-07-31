@@ -1,5 +1,7 @@
 """Расписание: публичный просмотр и постановка своих докладов в свободное время."""
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -45,9 +47,20 @@ def check_slot_or_raise(
 
 
 @router.get("", response_model=list[RoomScheduleRead])
-def get_schedule(db: Session = Depends(get_db)):
-    """Расписание по аудиториям. Доступно всем"""
-    return services.get_schedule_by_rooms(db)
+def get_schedule(
+    room_id: int | None = None,
+    day: date | None = None,
+    db: Session = Depends(get_db),
+):
+    """
+    Расписание по аудиториям. Доступно всем.
+    room_id показать одну аудиторию.
+    day только доклады за этот день (границы по UTC).
+    """
+    if room_id is not None and services.get_room(db, room_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Аудитория не найдена")
+
+    return services.get_schedule_by_rooms(db, room_id=room_id, day=day)
 
 
 @router.post("", response_model=ScheduleRead, status_code=status.HTTP_201_CREATED)

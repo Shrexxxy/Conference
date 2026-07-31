@@ -1,6 +1,6 @@
 """Работа с базой. Роутеры вызывают эти функции и сами запросов не делают."""
 
-from datetime import datetime
+from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -56,21 +56,54 @@ def delete_presentation(db: Session, presentation: Presentation) -> None:
     db.commit()
 
 
-def get_schedule_by_rooms(db: Session) -> list[Room]:
+def get_rooms(db: Session) -> list[Room]:
+    """Все аудитории по алфавиту"""
+    return list(db.scalars(select(Room).order_by(Room.name)))
+
+
+def get_schedule_by_rooms(
+    db: Session, room_id: int | None = None, day: date | None = None
+) -> list[dict]:
     """
-    Аудитории вместе с их расписанием, для GET /schedule.
-    selectinload подгружает связи заранее, одним набором запросов вместо N+1.
+    Расписание, сгруппированное по аудиториям, для GET /schedule.
+    room_id и day необязательные фильтры.
+    Границы дня считаются по UTC.
+    Аудитории без докладов остаются в списке с пустым расписанием.
     """
-    stmt = (
-        select(Room)
-        .options(
-            selectinload(Room.schedules)
-            .selectinload(Schedule.presentation)
-            .selectinload(Presentation.presenters)
-        )
-        .order_by(Room.name)
+    rooms_stmt = select(Room).order_by(Room.name)
+    if room_id is not None:
+        rooms_stmt = rooms_stmt.where(Room.id == room_id)
+    rooms = list(db.scalars(rooms_stmt))
+
+    slots_stmt = (
+        select(Schedule)
+        .options(selectinload(Schedule.presentation).selectinload(Presentation.presenters))
+        .order_by(Schedule.start_time)
     )
-    return list(db.scalars(stmt))
+    if room_id is not None:
+        slots_stmt = slots_stmt.where(Schedule.room_id == room_id)
+    if day is not None:
+        day_start = datetime.combine(day, time.min, tzinfo=timezone.utc)
+        slots_stmt = slots_stmt.where(
+            Schedule.start_time >= day_start,
+            Schedule.start_time < day_start + timedelta(days=1),
+        )
+    slots = list(db.scalars(slots_stmt))
+
+    # раскладываем слоты по аудиториям
+    slots_by_room: dict[int, list[Schedule]] = {}
+    for slot in slots:
+        slots_by_room.setdefault(slot.room_id, []).append(slot)
+
+    return [
+        {
+            "id": room.id,
+            "name": room.name,
+            "capacity": room.capacity,
+            "schedules": slots_by_room.get(room.id, []),
+        }
+        for room in rooms
+    ]
 
 
 def get_room(db: Session, room_id: int) -> Room | None:

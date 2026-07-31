@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.routers import enrollments, presentations, registrations, schedule
+from app.routers import enrollments, presentations, registrations, rooms, schedule
 from app.seed import seed_if_empty
 
 
@@ -20,6 +20,7 @@ app = FastAPI(title="Conference API", lifespan=lifespan)
 app.include_router(registrations.router)
 app.include_router(presentations.router)
 app.include_router(schedule.router)
+app.include_router(rooms.router)
 app.include_router(enrollments.router)
 
 
