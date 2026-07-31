@@ -93,6 +93,7 @@ poetry run alembic upgrade head
 | GET | `/schedule` | все | Расписание, разбитое по аудиториям |
 | POST | `/schedule` | presenter | Поставить свой доклад в аудиторию на время |
 | PUT | `/schedule/{id}` | presenter | Перенести слот |
+| GET | `/rooms` | все | Список аудиторий |
 | GET | `/presentations` | presenter | Свои доклады |
 | GET | `/presentations/{id}` | presenter | Свой доклад |
 | POST | `/presentations` | presenter | Создать доклад |
@@ -100,6 +101,16 @@ poetry run alembic upgrade head
 | DELETE | `/presentations/{id}` | presenter | Удалить свой доклад |
 | POST | `/enrollments` | listener | Записаться на доклад |
 | GET | `/enrollments?presentation_id=` | все | Кто записан на доклад |
+
+`GET /schedule` Имеет два необязательных фильтра:
+
+| Параметр | Пример | Что делает |
+|---|---|---|
+| `room_id` | `?room_id=1` | расписание одной аудитории, `404` если её нет |
+| `day` | `?day=2026-09-01` | только доклады за этот день, границы считаются по UTC |
+
+Фильтры можно комбинировать: `?room_id=1&day=2026-09-01`. Аудитории без докладов
+остаются в ответе с пустым списком.
 
 Пример: докладчик создаёт доклад, в ответе приходит его `id`.
 
